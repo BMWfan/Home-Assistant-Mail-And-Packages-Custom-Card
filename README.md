@@ -104,6 +104,18 @@ Combined non-browser validation:
 npm run ci
 ```
 
+For an optional synthetic metadata check, pass a UTF-8 JSON object with
+`package.main` and `hacs.filename` to the verifier on stdin (maximum 65,536
+bytes):
+
+```bash
+printf '%s' '{"package":{"main":"dist/Home-Assistant-Mail-And-Packages-Custom-Card.js"},"hacs":{"filename":"Home-Assistant-Mail-And-Packages-Custom-Card.js"}}' | node scripts/verify-metadata.mjs --stdin
+```
+
+This uses the same metadata contract and still requires the built file at its
+fixed `dist/` path. Without `--stdin`, the verifier reads the repository files
+as usual. It is not a full HACS validation.
+
 ### Source and bundle contract
 
 - Canonical tracked source for this repository is `src/Home-Assistant-Mail-And-Packages-Custom-Card.js`.
