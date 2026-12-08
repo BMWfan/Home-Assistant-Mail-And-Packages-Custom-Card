@@ -108,7 +108,10 @@ For an optional synthetic metadata check, pass a UTF-8 JSON object with
 `package.main` and `hacs.filename` to the verifier on stdin (maximum 65,536
 bytes):
 
+Use Bash `pipefail` so a failing producer also makes the pipeline fail:
+
 ```bash
+set -o pipefail
 printf '%s' '{"package":{"main":"dist/Home-Assistant-Mail-And-Packages-Custom-Card.js"},"hacs":{"filename":"Home-Assistant-Mail-And-Packages-Custom-Card.js"}}' | node scripts/verify-metadata.mjs --stdin
 ```
 

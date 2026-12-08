@@ -7,8 +7,9 @@ const root = resolve(here, "..");
 
 let packageJson;
 let hacsJson;
+const stdinMode = process.argv[2] === "--stdin";
 
-if (process.argv[2] === "--stdin") {
+if (stdinMode) {
   const maxBytes = 64 * 1024;
   const input = Buffer.alloc(maxBytes + 1);
   let length = 0;
@@ -62,14 +63,18 @@ const expectedMain = `dist/${expectedFile}`;
 
 if (hacsJson.filename !== expectedFile) {
   console.error(
-    `hacs.json filename must be ${expectedFile}, got ${hacsJson.filename}`,
+    stdinMode
+      ? `hacs.json filename must be ${expectedFile}`
+      : `hacs.json filename must be ${expectedFile}, got ${hacsJson.filename}`,
   );
   process.exit(1);
 }
 
 if (packageJson.main !== expectedMain) {
   console.error(
-    `package.json main must be ${expectedMain}, got ${packageJson.main}`,
+    stdinMode
+      ? `package.json main must be ${expectedMain}`
+      : `package.json main must be ${expectedMain}, got ${packageJson.main}`,
   );
   process.exit(1);
 }
