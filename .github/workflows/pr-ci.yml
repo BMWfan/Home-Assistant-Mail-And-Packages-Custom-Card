@@ -1,6 +1,8 @@
 name: PR CI
 
 on:
+  push:
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
@@ -13,7 +15,7 @@ concurrency:
 
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.actor == 'BMWfan' && github.ref == 'refs/heads/master' && '["self-hosted","Linux","X64","vps","rootless"]' || '["ubuntu-latest"]') }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
