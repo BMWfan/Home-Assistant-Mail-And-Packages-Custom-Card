@@ -148,9 +148,7 @@ legacy unused variables and unnecessary escapes are suppressed in `src/`.
 
 ## Contributor workflow
 
-Read [AGENTS.md](AGENTS.md) for S/M/L specification requirements, Home Assistant
-compatibility checks and the issue → draft PR → CI → independent review →
-owner-approved merge workflow. [SPEC-001](specs/001-sdd-light-workflow/spec.md)
-defines this guidance. Keep small fixes proportionate and preserve companion
+Read [AGENTS.md](AGENTS.md) and the [framework guide](docs/AGENTIC-DEVELOPMENT.md)
+for compatibility checks, review and owner approval. Keep small fixes proportionate and preserve companion
 entity, tracking, OTP/Hub, image, scan, theme and localization contracts.
 The reproducible local commands and paired runner are described above.
