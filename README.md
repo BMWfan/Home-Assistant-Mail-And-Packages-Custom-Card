@@ -152,3 +152,12 @@ Read [AGENTS.md](AGENTS.md) and the [framework guide](docs/AGENTIC-DEVELOPMENT.m
 for compatibility checks, review and owner approval. Keep small fixes proportionate and preserve companion
 entity, tracking, OTP/Hub, image, scan, theme and localization contracts.
 The reproducible local commands and paired runner are described above.
+
+### Choosing a mailbox
+
+When using several accounts, set `config_entry_id` on each card to the intended
+mailbox. The version 1 universal sensor exposes that ID and
+`tracking_schema_version: 1`. Discovery then filters the entity registry by
+entry and manual shipment actions include the selected ID. Older sensors keep
+their existing service payload. The sensor's `tracking_details` list retains
+its number, carrier, status, location, time and history fields.
