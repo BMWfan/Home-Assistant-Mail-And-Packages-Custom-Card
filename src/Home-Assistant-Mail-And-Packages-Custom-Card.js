@@ -426,9 +426,11 @@ class MailAndPackagesCard extends LitElement {
   _entities() {
     const reg = this.hass.entities || {};
     const owners = new Map();
+    const devices = new Set();
     const entries = new Set();
     for (const [id, info] of Object.entries(reg)) {
       if (info.platform !== "mail_and_packages") continue;
+      if (info.device_id) devices.add(info.device_id);
       const owner = info.config_entry_id || this.hass.states[id]?.attributes?.config_entry_id;
       if (owner) {
         entries.add(owner);
@@ -436,12 +438,16 @@ class MailAndPackagesCard extends LitElement {
       }
     }
     const selected = this._config.config_entry_id;
-    if (!selected && entries.size > 1) return {};
+    if (!selected && (entries.size > 1 || devices.size > 1)) return {};
+    const target = selected || [...entries][0];
+    const ownerOf = (id) =>
+      reg[id]?.config_entry_id ||
+      this.hass.states[id]?.attributes?.config_entry_id ||
+      owners.get(reg[id]?.device_id);
     const found = {};
     for (const id of Object.keys(reg)) {
       if (reg[id].platform !== "mail_and_packages") continue;
-      const owner = reg[id].config_entry_id || this.hass.states[id]?.attributes?.config_entry_id || owners.get(reg[id].device_id);
-      if (selected && owner !== selected) continue;
+      if (target && ownerOf(id) !== target) continue;
       const [domain, oid] = id.split(".");
       if (domain === "button" && oid.includes("scan_now")) found.scan = id;
       else if (domain === "camera" && oid.includes("amazon")) found.amazon_camera = id;
@@ -460,7 +466,7 @@ class MailAndPackagesCard extends LitElement {
       else if (oid.includes("mail_updated")) found.updated = id;
     }
     // Fallback for setups where the entity registry is not exposed.
-    if (!this._config.config_entry_id && !found.updated && this.hass.states["sensor.mail_updated"]) {
+    if (!target && !found.updated && this.hass.states["sensor.mail_updated"]) {
       found.updated = "sensor.mail_updated";
       const guess = {
         universal: "sensor.mail_universal_packages",
@@ -476,9 +482,11 @@ class MailAndPackagesCard extends LitElement {
       };
       for (const [k, v] of Object.entries(guess)) if (this.hass.states[v]) found[k] = v;
     }
-    // Explicit config overrides always win.
+    // Only accept overrides belonging to the selected mailbox.
     for (const k of ["updated", "universal", "transit", "delivered", "letters", "history", "amazon", "amazon_delivered", "otp", "hub", "scan", "amazon_camera", "dhl_camera"]) {
-      if (this._config[k]) found[k] = this._config[k];
+      if (!this._config[k]) continue;
+      if (target && ownerOf(this._config[k]) !== target) return {};
+      found[k] = this._config[k];
     }
 
     return found;

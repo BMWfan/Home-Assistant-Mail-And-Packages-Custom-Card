@@ -203,3 +203,18 @@ it("uses device identity when the HA display registry omits config entry IDs", (
   expect(card._addNumber).toBe("");
   expect(card._entities().scan).toBe("button.scan_now_second");
 });
+
+it("rejects unknown devices and overrides from another mailbox", () => {
+  const hass = createHassFixture();
+  const id = "sensor.mail_universal_packages";
+  hass.entities[id].device_id = "one";
+  hass.states[id].attributes.config_entry_id = "first";
+  const history = "sensor.mail_packages_history_2";
+  hass.entities[history] = { platform: "mail_and_packages", device_id: "two" };
+  const card = createCard(hass);
+  expect(card._entities()).toEqual({});
+  card.setConfig({ config_entry_id: "first", history });
+  expect(card._entities()).toEqual({});
+  hass.entities[history].config_entry_id = "second";
+  expect(card._entities()).toEqual({});
+});
