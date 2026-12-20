@@ -1,5 +1,9 @@
 # Repository guidance
 
+For implementation tasks use the [shared ADF skill](.agents/skills/adf/SKILL.md)
+and the pinned native session launcher. Apply the same checks to every coding
+agent. Record any unavailable native steps and retain all project gates.
+
 This repository distributes the Mail and Packages Home Assistant dashboard
 card. Keep work limited to the requested GitHub issue; do not change unrelated
 card behavior, release files, or deployment configuration.
