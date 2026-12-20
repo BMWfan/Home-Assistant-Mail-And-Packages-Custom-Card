@@ -4,29 +4,19 @@ This repository distributes the Mail and Packages Home Assistant dashboard
 card. Keep work limited to the requested GitHub issue; do not change unrelated
 card behavior, release files, or deployment configuration.
 
-## Workflow
+## Agentic development
 
-Use the GitHub-native path: issue → scoped Copilot task → draft PR → available
-CI/checks → independent technical review → owner-approved merge. PR CI runs quality and mock browser checks; the separate paired-HA workflow
+Follow the [framework instructions](.github/copilot-instructions.md) and
+[project guide](docs/AGENTIC-DEVELOPMENT.md). Work on an isolated branch,
+open a draft PR and record acceptance criteria, verification and independent
+review there. Merge, publication and deployment each require explicit owner
+approval. Keep CI and release workflows unchanged unless explicitly in scope.
+
+PR CI runs quality and mock browser checks; the separate paired-HA workflow
 runs actual Lovelace and integration platforms with synthetic coordinator input.
 Report the exact source revision and checks actually executed. The release
 workflow runs on pushes to `master` and can create a release when its version
 tag is absent; never merge, publish, or release without explicit owner approval.
-
-Apply the NetClaw-inspired `specs/NNN-slug/` convention proportionately:
-
-- **S — small fix:** issue, focused PR, and regression test; no standalone
-  specification.
-- **M — bounded feature:** concise `spec.md`, task checklist, tests, and
-  compatibility review.
-- **L — architecture, security, or migration:** `spec.md`, `plan.md`,
-  `tasks.md`, and explicit verification, risks, migration, and rollback
-  evidence. Split implementation into small PRs when useful.
-
-Do not create a specification for every prompt, trivial fix, CI rerun, or
-review comment. A specification must identify its scope, non-goals, acceptance
-criteria, dependencies, documentation impact, rollback, and human approval
-gate. See [SPEC-001](specs/001-sdd-light-workflow/spec.md) for this policy.
 
 ## Compatibility and safety
 

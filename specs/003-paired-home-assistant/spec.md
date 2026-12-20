@@ -1,8 +1,7 @@
 # SPEC-003: disposable paired Home Assistant
 
 Issue: [#24](https://github.com/BMWfan/Home-Assistant-Mail-And-Packages-Custom-Card/issues/24).
-Size: L (cross-repository test infrastructure). Follow the existing SDD-Light
-spec/plan/tasks/verification convention; no runtime redesign.
+Scope covers cross-repository test infrastructure only.
 
 ## Scope and acceptance
 

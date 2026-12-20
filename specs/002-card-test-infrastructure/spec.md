@@ -18,7 +18,7 @@
 - PR CI workflow (least privilege) for lint, contract tests, build, bundle consistency, metadata contract, and Playwright smoke tests.
 - Fixture-based contract tests for entity discovery, universal/17TRACK rows, OTP/hub codes, image URLs, scan controls, DE/EN language behavior, and theme variable compatibility.
 - Playwright smoke tests with mocked HA APIs for list render, empty state, missing-integration error state, details timeline, language, and mobile profile.
-- SDD-Light documentation and compatibility/limitations evidence.
+- Test documentation and compatibility/limitations evidence.
 
 ## Out of Scope
 
