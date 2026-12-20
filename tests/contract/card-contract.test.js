@@ -144,3 +144,77 @@ describe("mail-and-packages-card contract", () => {
     });
   });
 });
+
+it("targets only the selected mailbox and preserves old service schemas", () => {
+  const hass = createHassFixture();
+  hass.callService = vi.fn();
+  const id = "sensor.mail_universal_packages";
+  hass.entities[id].config_entry_id = "first";
+  hass.entities[id + "_2"] = {
+    platform: "mail_and_packages",
+    config_entry_id: "second",
+  };
+  hass.states[id + "_2"] = {
+    state: "0",
+    attributes: { tracking_schema_version: 1, config_entry_id: "second" },
+  };
+  const card = createCard(hass, { config_entry_id: "second" });
+  expect(card._entities().universal).toBe(id + "_2");
+  const ev = { stopPropagation: vi.fn() };
+  card._addNumber = "ABC";
+  card._submitAdd(ev);
+  card._confirmTarget = { number: "ABC" };
+  card._submitRemove(ev);
+  for (const [, , data] of hass.callService.mock.calls) {
+    expect(data.config_entry_id).toBe("second");
+    expect(data.tracking_number).toBe("ABC");
+  }
+  expect(hass.callService).toHaveBeenCalledTimes(2);
+  card.setConfig({ config_entry_id: "first" });
+  expect(card._entities().universal).toBe(id);
+  expect(card._trackingTarget()).toEqual({});
+  card.setConfig({ config_entry_id: "missing" });
+  expect(card._entities().universal).toBeUndefined();
+});
+
+it("uses device identity when the HA display registry omits config entry IDs", () => {
+  const hass = createHassFixture();
+  const id = "sensor.mail_universal_packages";
+  for (const name of ["first", "second"]) {
+    const entity = id + "_" + name;
+    hass.entities[entity] = { platform: "mail_and_packages", device_id: name };
+    hass.states[entity] = {
+      state: "0",
+      attributes: { tracking_schema_version: 1, config_entry_id: name },
+    };
+    hass.entities["button.scan_now_" + name] = {
+      platform: "mail_and_packages",
+      device_id: name,
+    };
+  }
+  const card = createCard(hass);
+  expect(card._entities()).toEqual({});
+  card.setConfig({ config_entry_id: "first" });
+  expect(card._entities().scan).toBe("button.scan_now_first");
+  card._openConfirm({ number: "private" });
+  card._addNumber = "private";
+  card.setConfig({ config_entry_id: "second" });
+  expect(card._confirmTarget).toBeNull();
+  expect(card._addNumber).toBe("");
+  expect(card._entities().scan).toBe("button.scan_now_second");
+});
+
+it("rejects unknown devices and overrides from another mailbox", () => {
+  const hass = createHassFixture();
+  const id = "sensor.mail_universal_packages";
+  hass.entities[id].device_id = "one";
+  hass.states[id].attributes.config_entry_id = "first";
+  const history = "sensor.mail_packages_history_2";
+  hass.entities[history] = { platform: "mail_and_packages", device_id: "two" };
+  const card = createCard(hass);
+  expect(card._entities()).toEqual({});
+  card.setConfig({ config_entry_id: "first", history });
+  expect(card._entities()).toEqual({});
+  hass.entities[history].config_entry_id = "second";
+  expect(card._entities()).toEqual({});
+});

@@ -13,9 +13,11 @@ from types import SimpleNamespace
 root = Path(__file__).resolve().parents[2]
 repo = Path(sys.argv[1]).resolve()
 versions = json.loads((root / "tests/paired/versions.json").read_text())
-assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip() == versions["integration_sha"], "Companion revision mismatch"
+candidate = len(sys.argv) > 2 and sys.argv[2] == "--v1"
+revision = "v1_sha" if candidate else "integration_sha"
+assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip() == versions[revision], "Companion revision mismatch"
 component = repo / "custom_components/mail_and_packages"
-namespace = {}
+namespace = {"Any": object}
 for node in ast.parse((component / "const.py").read_text()).body:
     if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
         for target in node.targets:
@@ -38,9 +40,12 @@ mapping = {
 for entity_id, (key, name, data) in mapping.items():
     entity = namespace["PackagesSensor"]()
     entity.type, entity._name, entity._tracking_key = key, name, "unused"
+    if candidate and key == "universal_packages":
+        entity._unique_id = "synthetic-entry"
+        fixture[entity_id]["attributes"].update(tracking_schema_version=1, config_entry_id="synthetic-entry")
     entity._config = SimpleNamespace(data={"amazon_domain": "amazon.de"})
     if "Amazon" in name:
         data["amazon_order_tracking"] = {"111-2222222-3333333": "TBA123456789"}
     entity.coordinator = SimpleNamespace(data=data)
     assert entity.extra_state_attributes == fixture[entity_id]["attributes"], (entity_id, entity.extra_state_attributes, fixture[entity_id]["attributes"])
-print(f"6 fixture attribute contracts match companion {versions['integration_sha']} actual sensor producers")
+print(f"6 fixture attribute contracts match companion {versions[revision]} actual sensor producers")

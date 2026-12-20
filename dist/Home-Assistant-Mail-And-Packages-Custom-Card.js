@@ -408,6 +408,7 @@ class MailAndPackagesCard extends LitElement {
 
   setConfig(config) {
     this._config = config || {};
+    this._entCache = null;
     this._lettersOpen = Boolean(this._config.letters_expanded);
     this._historyOpen = Boolean(this._config.history_expanded);
     this._recentOpen = Boolean(this._config.recent_expanded);
@@ -416,16 +417,37 @@ class MailAndPackagesCard extends LitElement {
     this._addNumber = this._addNumber || "";
     this._addRetailer = this._addRetailer || "";
     this._addMemo = this._addMemo || "";
-    this._confirmTarget = this._confirmTarget || null;
+    this._confirmTarget = null;
+    this._addOpen = false;
+    this._addNumber = this._addRetailer = this._addMemo = "";
   }
 
   // ── discovery ──────────────────────────────────────────────────────────
   _entities() {
     const reg = this.hass.entities || {};
-    if (this._entCache && this._entCacheSrc === reg) return this._entCache;
+    const owners = new Map();
+    const devices = new Set();
+    const entries = new Set();
+    for (const [id, info] of Object.entries(reg)) {
+      if (info.platform !== "mail_and_packages") continue;
+      if (info.device_id) devices.add(info.device_id);
+      const owner = info.config_entry_id || this.hass.states[id]?.attributes?.config_entry_id;
+      if (owner) {
+        entries.add(owner);
+        if (info.device_id) owners.set(info.device_id, owner);
+      }
+    }
+    const selected = this._config.config_entry_id;
+    if (!selected && (entries.size > 1 || devices.size > 1)) return {};
+    const target = selected || [...entries][0];
+    const ownerOf = (id) =>
+      reg[id]?.config_entry_id ||
+      this.hass.states[id]?.attributes?.config_entry_id ||
+      owners.get(reg[id]?.device_id);
     const found = {};
     for (const id of Object.keys(reg)) {
       if (reg[id].platform !== "mail_and_packages") continue;
+      if (target && ownerOf(id) !== target) continue;
       const [domain, oid] = id.split(".");
       if (domain === "button" && oid.includes("scan_now")) found.scan = id;
       else if (domain === "camera" && oid.includes("amazon")) found.amazon_camera = id;
@@ -444,7 +466,7 @@ class MailAndPackagesCard extends LitElement {
       else if (oid.includes("mail_updated")) found.updated = id;
     }
     // Fallback for setups where the entity registry is not exposed.
-    if (!found.updated && this.hass.states["sensor.mail_updated"]) {
+    if (!target && !found.updated && this.hass.states["sensor.mail_updated"]) {
       found.updated = "sensor.mail_updated";
       const guess = {
         universal: "sensor.mail_universal_packages",
@@ -460,12 +482,13 @@ class MailAndPackagesCard extends LitElement {
       };
       for (const [k, v] of Object.entries(guess)) if (this.hass.states[v]) found[k] = v;
     }
-    // Explicit config overrides always win.
+    // Only accept overrides belonging to the selected mailbox.
     for (const k of ["updated", "universal", "transit", "delivered", "letters", "history", "amazon", "amazon_delivered", "otp", "hub", "scan", "amazon_camera", "dhl_camera"]) {
-      if (this._config[k]) found[k] = this._config[k];
+      if (!this._config[k]) continue;
+      if (target && ownerOf(this._config[k]) !== target) return {};
+      found[k] = this._config[k];
     }
-    this._entCache = found;
-    this._entCacheSrc = reg;
+
     return found;
   }
 
@@ -563,11 +586,19 @@ class MailAndPackagesCard extends LitElement {
     this._addOpen = false;
   }
 
+  _trackingTarget() {
+    const attrs = this.hass.states[this._entities().universal]?.attributes;
+    if (attrs?.tracking_schema_version !== 1) return {};
+    const id = this._config.config_entry_id || attrs.config_entry_id;
+    return id ? { config_entry_id: id } : {};
+  }
+
   _submitAdd(ev) {
     ev.stopPropagation();
     const number = this._addNumber.trim();
     if (!number) return;
     this.hass.callService("mail_and_packages", "add_tracking", {
+      ...this._trackingTarget(),
       tracking_number: number,
       retailer: this._addRetailer.trim() || undefined,
       memo: this._addMemo.trim() || undefined,
@@ -587,6 +618,7 @@ class MailAndPackagesCard extends LitElement {
     ev.stopPropagation();
     if (!this._confirmTarget) return;
     this.hass.callService("mail_and_packages", "remove_tracking", {
+      ...this._trackingTarget(),
       tracking_number: this._confirmTarget.number,
     });
     this._confirmTarget = null;
