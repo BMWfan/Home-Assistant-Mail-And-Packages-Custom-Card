@@ -29,6 +29,12 @@ jobs:
         run: python3 -m compileall -q tests/paired -x runtime
       - name: Validate fixture producers against pinned integration
         run: python3 tests/paired/verify-fixtures.py tests/paired/runtime/integration
+      - name: Verify the additional v1 producer contract in an isolated checkout
+        run: |
+          sha=$(node -p "require('./tests/paired/versions.json').v1_sha")
+          git -C tests/paired/runtime/integration fetch origin "$sha"
+          git -C tests/paired/runtime/integration worktree add --detach "$RUNNER_TEMP/mail-v1" "$sha"
+          python3 tests/paired/verify-fixtures.py "$RUNNER_TEMP/mail-v1" --v1
       - name: Pull and start pinned HA (loopback only)
         run: docker compose -p spec003 -f tests/paired/compose.yaml up -d --wait
       - name: Check native launch exposure/reuse guards in pinned HA
