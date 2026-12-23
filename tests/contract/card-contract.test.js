@@ -218,3 +218,40 @@ it("rejects unknown devices and overrides from another mailbox", () => {
   hass.entities[history].config_entry_id = "second";
   expect(card._entities()).toEqual({});
 });
+
+it("renders an optional pickup-ready count and deadline without requiring it", async () => {
+  const hass = createHassFixture();
+  const id = "sensor.mail_packages_ready";
+  hass.entities[id] = { platform: "mail_and_packages" };
+  hass.states[id] = {
+    state: "2",
+    attributes: { next_pickup_deadline: "2026-12-24T16:30:00+01:00" },
+  };
+  const card = createCard(hass);
+  document.body.append(card);
+  await card.updateComplete;
+
+  expect(card._entities().ready).toBe(id);
+  const ready = card.shadowRoot.querySelector(".chip.ready");
+  expect(ready.textContent).toContain("2 ready for pickup");
+  expect(ready.textContent).toContain("Next pickup deadline");
+
+  const legacy = createCard(createHassFixture());
+  document.body.append(legacy);
+  await legacy.updateComplete;
+  expect(legacy.shadowRoot.querySelector(".chip.ready")).toBeNull();
+});
+
+it("does not discover pickup-ready entities owned by another mailbox", () => {
+  const hass = createHassFixture();
+  for (const entity of Object.values(hass.entities)) {
+    entity.config_entry_id = "mailbox-a";
+  }
+  hass.entities["sensor.mail_packages_ready"] = {
+    platform: "mail_and_packages",
+    config_entry_id: "mailbox-b",
+  };
+  hass.states["sensor.mail_packages_ready"] = { state: "2", attributes: {} };
+  const card = createCard(hass, { config_entry_id: "mailbox-a" });
+  expect(card._entities().ready).toBeUndefined();
+});
