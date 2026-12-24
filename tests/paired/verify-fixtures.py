@@ -40,7 +40,9 @@ mapping = {
 for entity_id, (key, name, data) in mapping.items():
     entity = namespace["PackagesSensor"]()
     entity.type, entity._name, entity._tracking_key = key, name, "unused"
-    if candidate and key == "universal_packages":
+    # Both pinned companion revisions expose the versioned universal contract.
+    # Supply the entry ID as the real PackagesSensor constructor would.
+    if key == "universal_packages":
         entity._unique_id = "synthetic-entry"
         fixture[entity_id]["attributes"].update(tracking_schema_version=1, config_entry_id="synthetic-entry")
     entity._config = SimpleNamespace(data={"amazon_domain": "amazon.de"})
