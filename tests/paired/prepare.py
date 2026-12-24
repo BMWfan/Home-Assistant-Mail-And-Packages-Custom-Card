@@ -44,7 +44,12 @@ spec003:
 logger:
   default: info
 lovelace:
-  mode: yaml
+  resource_mode: yaml
+  dashboards:
+    lovelace:
+      mode: yaml
+      title: SPEC-003
+      filename: ui-lovelace.yaml
   resources:
     - url: /local/mail-packages-card/Home-Assistant-Mail-And-Packages-Custom-Card.js
       type: module
