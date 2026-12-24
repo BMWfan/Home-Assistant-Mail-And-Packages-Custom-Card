@@ -244,6 +244,8 @@ it("renders an optional pickup-ready count and deadline without requiring it", a
 
 it("keeps the empty state when pickup is the only hidden summary", async () => {
   const hass = createNoDataFixture();
+  hass.entities["sensor.mail_updated"] = { platform: "mail_and_packages" };
+  hass.states["sensor.mail_updated"] = { state: "on", attributes: {} };
   const id = "sensor.mail_packages_ready";
   hass.entities[id] = { platform: "mail_and_packages" };
   hass.states[id] = { state: "2", attributes: {} };
