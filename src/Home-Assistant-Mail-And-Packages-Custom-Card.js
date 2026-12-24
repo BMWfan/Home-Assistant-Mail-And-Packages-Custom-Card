@@ -42,6 +42,9 @@ const STRINGS = {
     in_transit: "unterwegs",
     out_for_delivery: "in Zustellung",
     delivered_today: "heute",
+    pickup_ready: "abholbereit",
+    amazon_delayed: "Amazon verspätet",
+    pickup_deadline: "Nächste Abholfrist",
     eta_by: (t, day) => `${day ? `${day} ` : ""}bis ${t} Uhr`,
     letters: "Briefe",
     letters_today: (n) => (n === 1 ? "1 Brief kommt heute" : `${n} Briefe kommen heute`),
@@ -166,6 +169,9 @@ const STRINGS = {
     in_transit: "in transit",
     out_for_delivery: "out for delivery",
     delivered_today: "today",
+    pickup_ready: "ready for pickup",
+    amazon_delayed: "Amazon delayed",
+    pickup_deadline: "Next pickup deadline",
     eta_by: (t, day) => `${day ? `${day} ` : ""}by ${t}`,
     letters: "letters",
     letters_today: (n) => (n === 1 ? "1 letter arriving today" : `${n} letters arriving today`),
@@ -461,6 +467,7 @@ class MailAndPackagesCard extends LitElement {
       else if (oid.includes("amazon_packages")) found.amazon = id;
       else if (oid.includes("dhl_letter") || oid.includes("dhl_brief")) found.letters = id;
       else if (oid.includes("packages_history")) found.history = id;
+      else if (oid.includes("packages_ready")) found.ready = id;
       else if (oid.includes("packages_delivered")) found.delivered = id;
       else if (oid.includes("packages_in_transit")) found.transit = id;
       else if (oid.includes("mail_updated")) found.updated = id;
@@ -472,9 +479,11 @@ class MailAndPackagesCard extends LitElement {
         universal: "sensor.mail_universal_packages",
         transit: "sensor.mail_packages_in_transit",
         delivered: "sensor.mail_packages_delivered",
+        ready: "sensor.mail_packages_ready",
         letters: "sensor.dhl_letter_preview",
         amazon: "sensor.mail_amazon_packages",
         amazon_delivered: "sensor.mail_amazon_packages_delivered",
+        amazon_exception: "sensor.mail_amazon_exception",
         otp: "sensor.mail_amazon_otp_code",
         hub: "sensor.mail_amazon_hub_packages",
         amazon_camera: "camera.mail_amazon_delivery_camera",
@@ -483,7 +492,7 @@ class MailAndPackagesCard extends LitElement {
       for (const [k, v] of Object.entries(guess)) if (this.hass.states[v]) found[k] = v;
     }
     // Only accept overrides belonging to the selected mailbox.
-    for (const k of ["updated", "universal", "transit", "delivered", "letters", "history", "amazon", "amazon_delivered", "otp", "hub", "scan", "amazon_camera", "dhl_camera"]) {
+    for (const k of ["updated", "universal", "transit", "delivered", "ready", "letters", "history", "amazon", "amazon_delivered", "amazon_exception", "otp", "hub", "scan", "amazon_camera", "dhl_camera"]) {
       if (!this._config[k]) continue;
       if (target && ownerOf(this._config[k]) !== target) return {};
       found[k] = this._config[k];
@@ -856,6 +865,13 @@ class MailAndPackagesCard extends LitElement {
     const updatedState = this._st(ents.updated);
     const transit = this._num(ents.transit);
     const delivered = this._num(ents.delivered);
+    const ready = this._num(ents.ready);
+    const delayed = this._num(ents.amazon_exception);
+    const deadlineRaw = this._st(ents.ready)?.attributes?.next_pickup_deadline;
+    const deadline = typeof deadlineRaw === "string" ? new Date(deadlineRaw) : null;
+    const readyDeadline = deadline && Number.isFinite(deadline.getTime())
+      ? deadline.toLocaleString(this.hass.locale?.language || "en", { dateStyle: "medium", timeStyle: "short" })
+      : "";
     const lettersState = this._st(ents.letters);
     const letters = (lettersState && lettersState.attributes.letters) || [];
     const letterCount = letters.length || this._num(ents.letters);
@@ -868,7 +884,7 @@ class MailAndPackagesCard extends LitElement {
     const hub = this._st(ents.hub);
     const hubCodes = (hub && hub.attributes.code) || [];
 
-    const empty = !rows.length && !letterCount && !unmatched.length && !hubCodes.length;
+    const empty = !rows.length && !letterCount && !unmatched.length && !hubCodes.length && (!showChips || (ready <= 0 && delayed <= 0));
 
     return html`
       <ha-card>
@@ -941,6 +957,17 @@ class MailAndPackagesCard extends LitElement {
                 ${delivered > 0
                   ? html`<span class="chip delivered" @click=${() => this._moreInfo(ents.delivered)}>
                       <ha-icon icon="mdi:package-variant-closed-check"></ha-icon>${delivered} ${t.delivered_today}
+                    </span>`
+                  : ""}
+                ${delayed > 0
+                  ? html`<span class="chip amazon-delayed" @click=${() => this._moreInfo(ents.amazon_exception)}>
+                      <ha-icon icon="mdi:archive-alert"></ha-icon>${delayed} ${t.amazon_delayed}
+                    </span>`
+                  : ""}
+                ${ready > 0
+                  ? html`<span class="chip ready" @click=${() => this._moreInfo(ents.ready)}>
+                      <ha-icon icon="mdi:locker"></ha-icon>${ready} ${t.pickup_ready}
+                      ${readyDeadline ? html`<span> · ${t.pickup_deadline}: ${readyDeadline}</span>` : ""}
                     </span>`
                   : ""}
                 ${letterCount > 0

@@ -218,3 +218,107 @@ it("rejects unknown devices and overrides from another mailbox", () => {
   hass.entities[history].config_entry_id = "second";
   expect(card._entities()).toEqual({});
 });
+
+it("renders an optional pickup-ready count and deadline without requiring it", async () => {
+  const hass = createHassFixture();
+  const id = "sensor.mail_packages_ready";
+  hass.entities[id] = { platform: "mail_and_packages" };
+  hass.states[id] = {
+    state: "2",
+    attributes: { next_pickup_deadline: "2026-12-24T16:30:00+01:00" },
+  };
+  const card = createCard(hass);
+  document.body.append(card);
+  await card.updateComplete;
+
+  expect(card._entities().ready).toBe(id);
+  const ready = card.shadowRoot.querySelector(".chip.ready");
+  expect(ready.textContent).toContain("2 ready for pickup");
+  expect(ready.textContent).toContain("Next pickup deadline");
+
+  const legacy = createCard(createHassFixture());
+  document.body.append(legacy);
+  await legacy.updateComplete;
+  expect(legacy.shadowRoot.querySelector(".chip.ready")).toBeNull();
+});
+
+it("keeps the empty state when pickup is the only hidden summary", async () => {
+  const hass = createNoDataFixture();
+  hass.entities["sensor.mail_updated"] = { platform: "mail_and_packages" };
+  hass.states["sensor.mail_updated"] = { state: "on", attributes: {} };
+  const id = "sensor.mail_packages_ready";
+  hass.entities[id] = { platform: "mail_and_packages" };
+  hass.states[id] = { state: "2", attributes: {} };
+  const card = createCard(hass, { show_summary: false });
+  document.body.append(card);
+  await card.updateComplete;
+
+  expect(card._entities().ready).toBe(id);
+  expect(card.shadowRoot.querySelector(".chip.ready")).toBeNull();
+  expect(card.shadowRoot.querySelector(".empty")).not.toBeNull();
+});
+
+it("does not discover pickup-ready entities owned by another mailbox", () => {
+  const hass = createHassFixture();
+  for (const entity of Object.values(hass.entities)) {
+    entity.config_entry_id = "mailbox-a";
+  }
+  hass.entities["sensor.mail_packages_ready"] = {
+    platform: "mail_and_packages",
+    config_entry_id: "mailbox-b",
+  };
+  hass.states["sensor.mail_packages_ready"] = { state: "2", attributes: {} };
+  const card = createCard(hass, { config_entry_id: "mailbox-a" });
+  expect(card._entities().ready).toBeUndefined();
+});
+
+describe("Amazon delay summary", () => {
+  const id = "sensor.mail_amazon_exception";
+
+  it.each([
+    ["de", "2 Amazon verspätet"],
+    ["en", "2 Amazon delayed"],
+  ])("shows a delay in %s", async (language, label) => {
+    const hass = createNoDataFixture({ language });
+    hass.states["sensor.mail_updated"] = { state: "unknown", attributes: {} };
+    hass.states[id] = { state: "2", attributes: { order: ["private-order"] } };
+    const card = createCard(hass);
+    const open = vi.spyOn(card, "_moreInfo");
+    document.body.append(card);
+    await card.updateComplete;
+    const chip = card.shadowRoot.querySelector(".chip.amazon-delayed");
+    expect(chip.textContent).toContain(label);
+    expect(card.shadowRoot.textContent).not.toContain("private-order");
+    chip.click();
+    expect(open).toHaveBeenCalledWith(id);
+    card.remove();
+  });
+
+  it.each(["0", "unknown", "unavailable"])("hides %s delays", async (state) => {
+    const hass = createHassFixture();
+    hass.entities[id] = { platform: "mail_and_packages" };
+    hass.states[id] = { state, attributes: {} };
+    const card = createCard(hass);
+    document.body.append(card);
+    await card.updateComplete;
+    expect(card.shadowRoot.querySelector(".chip.amazon-delayed")).toBeNull();
+    card.remove();
+  });
+
+  it("rejects cross-mailbox delay discovery and overrides", () => {
+    const hass = createHassFixture();
+    for (const entity of Object.values(hass.entities)) {
+      entity.config_entry_id = "first";
+    }
+    hass.entities[id] = {
+      platform: "mail_and_packages",
+      config_entry_id: "second",
+    };
+    hass.states[id] = { state: "2", attributes: {} };
+    const config = { config_entry_id: "first" };
+    const found = createCard(hass, config)._entities();
+    expect(found.amazon_exception).toBeUndefined();
+    const card = createCard(hass, { ...config, amazon_exception: id });
+    expect(card._entities()).toEqual({});
+  });
+});
