@@ -39,7 +39,8 @@ permissions, no secrets, no production URLs and no release/deployment actions.
 The image is pinned to Core 2026.12.2; CI records its resolved digest and actual
 frontend requirement rather than assuming a frontend version. The card is the
 checked-out PR commit; `versions.json` records its prerequisite PR #21 revision
-and the companion revision. To upgrade, update the pins intentionally and rerun
+and the companion revision (the canonical renamed repository and merged feature
+branch commit). To upgrade, update the pins intentionally and rerun
 both producer checks and paired tests.
 
 ## What runs, and the synthetic boundary
