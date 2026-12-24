@@ -52,18 +52,17 @@ jobs:
           docker compose -p spec003 -f tests/paired/compose.yaml run --rm --no-deps --entrypoint sh homeassistant -c '
             cd /config
             python3 -m venv --system-site-packages /tmp/spec003-tests
-            /tmp/spec003-tests/bin/pip install -r /suite/requirements_test.txt
-            /tmp/spec003-tests/bin/pip install --no-deps pytest-homeassistant-custom-component==0.13.375
+            /tmp/spec003-tests/bin/pip install tox==4.32.0
             cp -R /suite /tmp/spec003-suite
             cd /tmp/spec003-suite
-            /tmp/spec003-tests/bin/python -c "from homeassistant.components import logger; logger._clear_logger_overwrites = lambda hass: None; import pytest; raise SystemExit(pytest.main([\"--disable-socket\", \"--allow-hosts=127.0.0.1,::1,localhost\", \"--junitxml=/config/companion-results.xml\"]))"
+            /tmp/spec003-tests/bin/python -m tox -e py314 -- --junitxml=/config/companion-results.xml
           '
       - name: Collect sanitized runtime evidence
         if: always()
         run: |
           mkdir -p tests/paired/artifacts
           docker compose -p spec003 -f tests/paired/compose.yaml logs --no-color > tests/paired/artifacts/ha.log
-          docker image inspect ghcr.io/home-assistant/home-assistant:2026.11.0 --format '{{json .RepoDigests}}' > tests/paired/artifacts/image-digests.json
+          docker image inspect ghcr.io/home-assistant/home-assistant:2026.12.2 --format '{{json .RepoDigests}}' > tests/paired/artifacts/image-digests.json
           cp tests/paired/runtime/provenance.json tests/paired/artifacts/ || true
           cp tests/paired/runtime/config/companion-results.xml tests/paired/artifacts/ || true
       - name: Remove disposable containers and volumes
