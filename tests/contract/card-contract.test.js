@@ -242,6 +242,20 @@ it("renders an optional pickup-ready count and deadline without requiring it", a
   expect(legacy.shadowRoot.querySelector(".chip.ready")).toBeNull();
 });
 
+it("keeps the empty state when pickup is the only hidden summary", async () => {
+  const hass = createNoDataFixture();
+  const id = "sensor.mail_packages_ready";
+  hass.entities[id] = { platform: "mail_and_packages" };
+  hass.states[id] = { state: "2", attributes: {} };
+  const card = createCard(hass, { show_summary: false });
+  document.body.append(card);
+  await card.updateComplete;
+
+  expect(card._entities().ready).toBe(id);
+  expect(card.shadowRoot.querySelector(".chip.ready")).toBeNull();
+  expect(card.shadowRoot.querySelector(".empty")).not.toBeNull();
+});
+
 it("does not discover pickup-ready entities owned by another mailbox", () => {
   const hass = createHassFixture();
   for (const entity of Object.values(hass.entities)) {

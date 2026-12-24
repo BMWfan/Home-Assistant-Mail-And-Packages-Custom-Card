@@ -884,7 +884,7 @@ class MailAndPackagesCard extends LitElement {
     const hub = this._st(ents.hub);
     const hubCodes = (hub && hub.attributes.code) || [];
 
-    const empty = !rows.length && !letterCount && !unmatched.length && !hubCodes.length && ready <= 0 && (!showChips || delayed <= 0);
+    const empty = !rows.length && !letterCount && !unmatched.length && !hubCodes.length && (!showChips || (ready <= 0 && delayed <= 0));
 
     return html`
       <ha-card>
