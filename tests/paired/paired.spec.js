@@ -95,7 +95,7 @@ test("real Lovelace and companion platform contract", async ({
     `tests/paired/artifacts/versions-${testInfo.project.name}.json`,
     JSON.stringify(ready.attributes, null, 2),
   );
-  await page.goto("/lovelace/packages", { waitUntil: "domcontentloaded" });
+  await page.goto("/spec-packages/packages", { waitUntil: "domcontentloaded" });
   const card = page.locator("mail-and-packages-card");
   await expect(card).toBeVisible();
   await expect(page.locator("#ha-launch-screen")).toBeHidden();
