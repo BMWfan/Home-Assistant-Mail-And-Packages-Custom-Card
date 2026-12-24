@@ -271,3 +271,54 @@ it("does not discover pickup-ready entities owned by another mailbox", () => {
   const card = createCard(hass, { config_entry_id: "mailbox-a" });
   expect(card._entities().ready).toBeUndefined();
 });
+
+describe("Amazon delay summary", () => {
+  const id = "sensor.mail_amazon_exception";
+
+  it.each([
+    ["de", "2 Amazon verspätet"],
+    ["en", "2 Amazon delayed"],
+  ])("shows a delay in %s", async (language, label) => {
+    const hass = createNoDataFixture({ language });
+    hass.states["sensor.mail_updated"] = { state: "unknown", attributes: {} };
+    hass.states[id] = { state: "2", attributes: { order: ["private-order"] } };
+    const card = createCard(hass);
+    const open = vi.spyOn(card, "_moreInfo");
+    document.body.append(card);
+    await card.updateComplete;
+    const chip = card.shadowRoot.querySelector(".chip.amazon-delayed");
+    expect(chip.textContent).toContain(label);
+    expect(card.shadowRoot.textContent).not.toContain("private-order");
+    chip.click();
+    expect(open).toHaveBeenCalledWith(id);
+    card.remove();
+  });
+
+  it.each(["0", "unknown", "unavailable"])("hides %s delays", async (state) => {
+    const hass = createHassFixture();
+    hass.entities[id] = { platform: "mail_and_packages" };
+    hass.states[id] = { state, attributes: {} };
+    const card = createCard(hass);
+    document.body.append(card);
+    await card.updateComplete;
+    expect(card.shadowRoot.querySelector(".chip.amazon-delayed")).toBeNull();
+    card.remove();
+  });
+
+  it("rejects cross-mailbox delay discovery and overrides", () => {
+    const hass = createHassFixture();
+    for (const entity of Object.values(hass.entities)) {
+      entity.config_entry_id = "first";
+    }
+    hass.entities[id] = {
+      platform: "mail_and_packages",
+      config_entry_id: "second",
+    };
+    hass.states[id] = { state: "2", attributes: {} };
+    const config = { config_entry_id: "first" };
+    const found = createCard(hass, config)._entities();
+    expect(found.amazon_exception).toBeUndefined();
+    const card = createCard(hass, { ...config, amazon_exception: id });
+    expect(card._entities()).toEqual({});
+  });
+});
