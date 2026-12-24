@@ -63,7 +63,7 @@ jobs:
         run: |
           mkdir -p tests/paired/artifacts
           docker compose -p spec003 -f tests/paired/compose.yaml logs --no-color > tests/paired/artifacts/ha.log
-          docker image inspect ghcr.io/home-assistant/home-assistant:2026.11.0 --format '{{json .RepoDigests}}' > tests/paired/artifacts/image-digests.json
+          docker image inspect ghcr.io/home-assistant/home-assistant:2026.12.3 --format '{{json .RepoDigests}}' > tests/paired/artifacts/image-digests.json
           cp tests/paired/runtime/provenance.json tests/paired/artifacts/ || true
           cp tests/paired/runtime/config/companion-results.xml tests/paired/artifacts/ || true
       - name: Remove disposable containers and volumes
