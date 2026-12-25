@@ -1,6 +1,6 @@
 {
   "integration_repository": "BMWfan/homeassistant-mail-and-packages-integration",
-  "integration_sha": "ac407a0fac6806246c41c3fdcd247e48f7256183",
+  "integration_sha": "d1553d93c3f151b046699efb6d13b2efe03b6f80",
   "v1_sha": "cca9ea5eb403c2a7fb0bffd4669a4bfd32a568a1",
   "card_base_sha": "fb5c7e6dcd8a9208656f490822d79046af850e22",
   "ha_core": "2026.12.2"
